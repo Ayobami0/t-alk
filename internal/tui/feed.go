@@ -1,6 +1,10 @@
 package tui
 
-import "charm.land/lipgloss/v2"
+import (
+	"t-alk/internal/types"
+
+	"charm.land/lipgloss/v2"
+)
 
 type feed struct {
 	height int
@@ -8,9 +12,9 @@ type feed struct {
 	name   string
 }
 
-func (f *feed) SetSize(size Size) {
-	f.height = size.height
-	f.width = size.width
+func (f *feed) SetSize(size types.Size) {
+	f.height = size.Height
+	f.width = size.Width
 }
 
 func (f feed) Render() string {

@@ -1,5 +1,6 @@
 package types
 
+// LayoutType represents the layout type of the UI.
 type LayoutType string
 
 const (
@@ -20,4 +21,11 @@ func (l LayoutType) NextLayout() LayoutType {
 	}
 
 	return layoutOrder[0]
+}
+
+
+// Size represents the dimensions of a UI component.
+type Size struct {
+	Width  int
+	Height int
 }

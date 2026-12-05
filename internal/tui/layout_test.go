@@ -10,13 +10,13 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-var testSizes = []Size{
-	{width: 3, height: 3},
-	{width: 20, height: 6},
-	{width: 80, height: 24},
-	{width: 81, height: 25},
-	{width: 200, height: 60},
-	{width: 40, height: 100},
+var testSizes = []types.Size{
+	{Width: 3, Height: 3},
+	{Width: 20, Height: 6},
+	{Width: 80, Height: 24},
+	{Width: 81, Height: 25},
+	{Width: 200, Height: 60},
+	{Width: 40, Height: 100},
 }
 
 var testLayouts = []types.LayoutType{types.GRID, types.SPEAKER}
@@ -55,11 +55,11 @@ func TestLayoutFillsBudget(t *testing.T) {
 	for _, layout := range testLayouts {
 		for _, size := range testSizes {
 			for n := 1; n <= 9; n++ {
-				name := fmt.Sprintf("%s/%dx%d/%d", layout, size.width, size.height, n)
+				name := fmt.Sprintf("%s/%dx%d/%d", layout, size.Width, size.Height, n)
 				t.Run(name, func(t *testing.T) {
 					out := renderLayout(layout, size, makeFeeds(n)...)
-					if w, h := lipgloss.Width(out), lipgloss.Height(out); w != size.width || h != size.height {
-						t.Fatalf("got %dx%d, want %dx%d\n%s", w, h, size.width, size.height, out)
+					if w, h := lipgloss.Width(out), lipgloss.Height(out); w != size.Width || h != size.Height {
+						t.Fatalf("got %dx%d, want %dx%d\n%s", w, h, size.Width, size.Height, out)
 					}
 				})
 			}
@@ -68,10 +68,10 @@ func TestLayoutFillsBudget(t *testing.T) {
 }
 
 func TestTooSmall(t *testing.T) {
-	for _, size := range []Size{{0, 0}, {-3, -2}, {2, 10}, {10, 2}} {
+	for _, size := range []types.Size{{Width: 0, Height: 0}, {Width: -3, Height: -2}, {Width: 2, Height: 10}, {Width: 10, Height: 2}} {
 		out := renderLayout(types.GRID, size, makeFeeds(4)...)
-		if size.width > 0 && size.height > 0 {
-			if lipgloss.Width(out) != size.width || lipgloss.Height(out) != size.height {
+		if size.Width > 0 && size.Height > 0 {
+			if lipgloss.Width(out) != size.Width || lipgloss.Height(out) != size.Height {
 				t.Fatalf("%v: notice does not fill budget", size)
 			}
 		} else if out != "" {
@@ -81,7 +81,7 @@ func TestTooSmall(t *testing.T) {
 }
 
 func TestSpeakerOverflowSummarisesWatchers(t *testing.T) {
-	out := renderLayout(types.SPEAKER, Size{width: 100, height: 9}, makeFeeds(9)...)
+	out := renderLayout(types.SPEAKER, types.Size{Width: 100, Height: 9}, makeFeeds(9)...)
 	if !strings.Contains(out, "+6 more") {
 		t.Fatalf("expected '+6 more' tile:\n%s", out)
 	}
@@ -89,10 +89,10 @@ func TestSpeakerOverflowSummarisesWatchers(t *testing.T) {
 
 func TestWindowMatchesTerminal(t *testing.T) {
 	for _, layout := range testLayouts {
-		for _, size := range []Size{{80, 24}, {81, 25}, {120, 40}, {30, 10}} {
+		for _, size := range []types.Size{{Width: 80, Height: 24}, {Width: 81, Height: 25}, {Width: 120, Height: 40}, {Width: 30, Height: 10}} {
 			m := tuiModel{size: size, layout: layout}
 			content := newWindow(m).Content
-			if w, h := lipgloss.Width(content), lipgloss.Height(content); w != size.width || h != size.height {
+			if w, h := lipgloss.Width(content), lipgloss.Height(content); w != size.Width || h != size.Height {
 				t.Errorf("%s %v: window is %dx%d", layout, size, w, h)
 			}
 		}

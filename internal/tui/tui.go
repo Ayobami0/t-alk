@@ -9,7 +9,7 @@ import (
 )
 
 type tuiModel struct {
-	size   Size
+	size   types.Size
 	layout types.LayoutType
 	audio  bool
 	video  bool
@@ -57,7 +57,7 @@ func (t tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			t.video = !t.video
 		}
 	case tea.WindowSizeMsg:
-		t.size = Size{width: msg.Width, height: msg.Height}
+		t.size = types.Size{Width: msg.Width, Height: msg.Height}
 	}
 	return t, nil
 }

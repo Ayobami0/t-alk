@@ -3,15 +3,11 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"t-alk/internal/types"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 )
-
-type Size struct {
-	width  int
-	height int
-}
 
 // / Main compositor for the all ui
 // / All other occestration is done from here
@@ -39,19 +35,19 @@ func newWindow(m tuiModel) tea.View {
 		videoText = "disable video"
 	}
 
-	if m.size.width <= 0 || m.size.height <= 0 {
+	if m.size.Width <= 0 || m.size.Height <= 0 {
 		v := tea.NewView("")
 		v.AltScreen = true
 		return v
 	}
 
 	help := fmt.Sprintf("l: cycle layout • m: %s • v: %s • s: show participants", audioText, videoText)
-	help = truncate(help, m.size.width)
+	help = truncate(help, m.size.Width)
 
 	frameW, frameH := mainView.GetFrameSize()
-	size := Size{
-		width:  m.size.width - frameW,
-		height: m.size.height - frameH - lipgloss.Height(help),
+	size := types.Size{
+		Width:  m.size.Width - frameW,
+		Height: m.size.Height - frameH - lipgloss.Height(help),
 	}
 
 	s.WriteString(lipgloss.JoinVertical(lipgloss.Top, mainView.Render(renderLayout(m.layout, size, feeds...)), help))
