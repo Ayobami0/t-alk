@@ -33,7 +33,7 @@ func TestRenderer(t *testing.T) {
 				return
 			}
 			frames <- bytes
-			time.Sleep(time.Second * 2)
+			time.Sleep(time.Millisecond * 250)
 		}
 
 		close(frames)
