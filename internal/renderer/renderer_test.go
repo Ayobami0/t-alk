@@ -1,14 +1,31 @@
 package renderer_test
 
 import (
+	"context"
 	"fmt"
 	"image/jpeg"
 	"os"
 	"sync"
+	"t-alk/internal/media"
 	"t-alk/internal/renderer"
 	"t-alk/internal/types"
 	"testing"
 	"time"
+)
+
+const (
+	FPS = 15
+
+	VIDEO_WIDTH      = 120
+	VIDEO_HEIGHT     = 68
+	BYTES_PER_PIXEL  = 3
+	VIDEO_FRAME_SIZE = VIDEO_WIDTH * VIDEO_HEIGHT * BYTES_PER_PIXEL
+
+	SAMPLE_RATE      = 48000
+	CHANNELS         = 1
+	BYTES_PER_SAMPLE = 2
+	AUDIO_CHUNK_MS   = 20
+	AUDIO_CHUNK_SIZE = SAMPLE_RATE * AUDIO_CHUNK_MS / 1000 * CHANNELS * BYTES_PER_SAMPLE
 )
 
 func TestRenderer(t *testing.T) {
@@ -23,7 +40,7 @@ func TestRenderer(t *testing.T) {
 	}
 	t.Log(cwd)
 
-	renderer := renderer.New(frames, types.Size{Width: 120, Height: 68}) // test image is 120x60 pixels
+	renderer := renderer.New(frames, types.Size{Width: 120, Height: 68})
 
 	wg.Go(func() {
 		for i := range 4 {
@@ -41,6 +58,30 @@ func TestRenderer(t *testing.T) {
 
 	renderer.Render()
 	wg.Wait()
+}
+
+func TestRendererWithCameraFrame(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second*10)
+	defer cancel()
+	m := media.New(ctx, media.MediaStreamConfig{
+		FPS:                FPS,
+		VideoSize:          types.Size{Width: VIDEO_WIDTH, Height: VIDEO_HEIGHT},
+		VideoBytesPerPixel: BYTES_PER_PIXEL,
+
+		AudioSampleRate:     SAMPLE_RATE,
+		AudioChannels:       CHANNELS,
+		AudioChunkMs:        AUDIO_CHUNK_MS,
+		AudioBytesPerSample: BYTES_PER_SAMPLE,
+	})
+	r := renderer.New(m.Video, types.Size{Width: VIDEO_WIDTH, Height: VIDEO_HEIGHT})
+
+	err := m.Start()
+	if err != nil {
+		t.Fatalf("Failed to start media: %v", err)
+	}
+
+	r.Render()
+	m.Wait()
 }
 
 // getImageBytes reads an image file and returns its bytes.
