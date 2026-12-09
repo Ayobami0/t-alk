@@ -28,7 +28,7 @@ const (
 	AUDIO_CHUNK_SIZE = SAMPLE_RATE * AUDIO_CHUNK_MS / 1000 * CHANNELS * BYTES_PER_SAMPLE
 )
 
-func TestRenderer(t *testing.T) {
+func TestRendererWithImageFrames(t *testing.T) {
 	// Create a channel to simulate video frames
 	wg := sync.WaitGroup{}
 	frames := make(chan []byte)
@@ -56,11 +56,20 @@ func TestRenderer(t *testing.T) {
 		close(frames)
 	})
 
-	renderer.Render()
+	c := renderer.Render()
+
+	for s := range c {
+		fmt.Println(s)
+	}
+
+	if renderer.Err() != nil {
+		t.Fatalf("expected nil got: %v", renderer.Err())
+	}
+
 	wg.Wait()
 }
 
-func TestRendererWithCameraFrame(t *testing.T) {
+func TestRendererWithCameraFrames(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second*10)
 	defer cancel()
 	m := media.New(ctx, media.MediaStreamConfig{
@@ -80,7 +89,16 @@ func TestRendererWithCameraFrame(t *testing.T) {
 		t.Fatalf("Failed to start media: %v", err)
 	}
 
-	r.Render()
+	c := r.Render()
+
+	for s := range c {
+		fmt.Println(s)
+	}
+
+	if r.Err() != nil {
+		t.Fatalf("expected nil got: %v", r.Err())
+	}
+
 	m.Wait()
 }
 
