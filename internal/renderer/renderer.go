@@ -25,9 +25,13 @@ func New(frames <-chan []byte, size types.Size) *Renderer {
 	}
 }
 
-func (r Renderer) Render() {
+func (r Renderer) Render() (error) {
 	for bytes := range r.channel {
-		f := frame.NewFromBytes(bytes, r.size.Width, r.size.Height)
+		f, err := frame.NewFromBytes(bytes, r.size.Width, r.size.Height)
+		if (err != nil) {
+			return  err
+		}
 		r.strategy.RenderFrame(f)
 	}
+	return nil
 }
