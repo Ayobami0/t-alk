@@ -4,8 +4,37 @@ import (
 	"context"
 	"errors"
 	"t-alk/internal/media"
+	"t-alk/internal/types"
 	"testing"
 	"time"
+)
+
+const (
+	FPS = 15
+
+	VIDEO_WIDTH      = 120
+	VIDEO_HEIGHT     = 68
+	BYTES_PER_PIXEL  = 3
+	VIDEO_FRAME_SIZE = VIDEO_WIDTH * VIDEO_HEIGHT * BYTES_PER_PIXEL
+
+	SAMPLE_RATE      = 48000
+	CHANNELS         = 1
+	BYTES_PER_SAMPLE = 2
+	AUDIO_CHUNK_MS   = 20
+	AUDIO_CHUNK_SIZE = SAMPLE_RATE * AUDIO_CHUNK_MS / 1000 * CHANNELS * BYTES_PER_SAMPLE
+)
+
+var (
+	mediaStreamConfig = media.MediaStreamConfig{
+		FPS:                FPS,
+		VideoSize:          types.Size{Width: VIDEO_WIDTH, Height: VIDEO_HEIGHT},
+		VideoBytesPerPixel: BYTES_PER_PIXEL,
+
+		AudioSampleRate:     SAMPLE_RATE,
+		AudioChannels:       CHANNELS,
+		AudioChunkMs:        AUDIO_CHUNK_MS,
+		AudioBytesPerSample: BYTES_PER_SAMPLE,
+	}
 )
 
 func TestStreamCreatedSuccessfully(t *testing.T) {
@@ -13,7 +42,7 @@ func TestStreamCreatedSuccessfully(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second*3)
 	defer cancel()
 
-	stream := media.New(ctx)
+	stream := media.New(ctx, mediaStreamConfig)
 
 	err := stream.Start()
 
@@ -32,7 +61,7 @@ func TestStreamVideoBytes(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
-	stream := media.New(ctx)
+	stream := media.New(ctx, mediaStreamConfig)
 
 	err := stream.Start()
 
@@ -71,7 +100,7 @@ func TestStreamAudioBytes(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
-	stream := media.New(ctx)
+	stream := media.New(ctx, mediaStreamConfig)
 
 	err := stream.Start()
 

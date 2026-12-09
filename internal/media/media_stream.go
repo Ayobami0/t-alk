@@ -9,28 +9,26 @@ import (
 	"os/exec"
 	"strconv"
 	"sync"
+	"t-alk/internal/types"
 )
 
-const (
-	FPS = 15
+type MediaStreamConfig struct {
+	VideoSize          types.Size
+	VideoBytesPerPixel int
+	FPS                int
 
-	VIDEO_WIDTH      = 120
-	VIDEO_HEIGHT     = 68
-	BYTES_PER_PIXEL  = 3
-	VIDEO_FRAME_SIZE = VIDEO_WIDTH * VIDEO_HEIGHT * BYTES_PER_PIXEL
-
-	SAMPLE_RATE      = 48000
-	CHANNELS         = 1
-	BYTES_PER_SAMPLE = 2
-	AUDIO_CHUNK_MS   = 20
-	AUDIO_CHUNK_SIZE = SAMPLE_RATE * AUDIO_CHUNK_MS / 1000 * CHANNELS * BYTES_PER_SAMPLE
-)
-
+	AudioSampleRate     int
+	AudioChannels       int
+	AudioChunkMs        int
+	AudioBytesPerSample int
+}
 
 type MediaStream struct {
 	Audio chan []byte
 	Video chan []byte
 	done  chan struct{}
+
+	config MediaStreamConfig
 
 	err    error
 	stderr bytes.Buffer
@@ -41,16 +39,17 @@ type MediaStream struct {
 	wg sync.WaitGroup
 }
 
-func New(ctx context.Context) *MediaStream {
+func New(ctx context.Context, config MediaStreamConfig) *MediaStream {
 	audioChan := make(chan []byte)
 	videoChan := make(chan []byte)
 	doneChan := make(chan struct{})
 
 	return &MediaStream{
-		Audio: audioChan,
-		Video: videoChan,
-		ctx:   ctx,
-		done:  doneChan,
+		Audio:  audioChan,
+		Video:  videoChan,
+		ctx:    ctx,
+		done:   doneChan,
+		config: config,
 	}
 }
 
@@ -63,8 +62,8 @@ func (s *MediaStream) Start() (err error) {
 
 	c := exec.CommandContext(s.ctx, "ffmpeg", []string{
 		"-loglevel", "error", "-f", "avfoundation", "-framerate", "30", "-i", "0:0",
-		"-map", "0:v", "-vf", fmt.Sprintf("scale=%d:%d,fps=%d", VIDEO_WIDTH, VIDEO_HEIGHT, FPS), "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1",
-		"-map", "0:a", "-f", "s16le", "-ac", strconv.Itoa(CHANNELS), "-ar", strconv.Itoa(SAMPLE_RATE), "pipe:3",
+		"-map", "0:v", "-vf", fmt.Sprintf("scale=%d:%d,fps=%d", s.config.VideoSize.Width, s.config.VideoSize.Height, s.config.FPS), "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1",
+		"-map", "0:a", "-f", "s16le", "-ac", strconv.Itoa(s.config.AudioChannels), "-ar", strconv.Itoa(s.config.AudioSampleRate), "pipe:3",
 	}...)
 	videoR, err := c.StdoutPipe()
 	if err != nil {
@@ -110,7 +109,7 @@ func (s *MediaStream) readAudio(audioR io.ReadCloser) {
 	defer audioR.Close()
 
 	for {
-		chunk := make([]byte, AUDIO_CHUNK_SIZE)
+		chunk := make([]byte, s.audioChunkSize())
 		_, err := io.ReadFull(audioR, chunk)
 		if err != nil {
 			return
@@ -128,7 +127,7 @@ func (s *MediaStream) readVideo(videoR io.ReadCloser) {
 	defer close(s.Video)
 
 	for {
-		frame := make([]byte, BYTES_PER_PIXEL)
+		frame := make([]byte, s.videoFrameSize())
 		_, err := io.ReadFull(videoR, frame)
 		if err != nil {
 			return
@@ -141,4 +140,12 @@ func (s *MediaStream) readVideo(videoR io.ReadCloser) {
 			// noop
 		}
 	}
+}
+
+func (s *MediaStream) audioChunkSize() int {
+	return s.config.AudioSampleRate * s.config.AudioChunkMs / 1000 * s.config.AudioChannels * s.config.AudioBytesPerSample
+}
+
+func (s *MediaStream) videoFrameSize() int {
+	return s.config.VideoSize.Width * s.config.VideoSize.Height * s.config.VideoBytesPerPixel
 }
