@@ -34,17 +34,11 @@ func TestRendererWithImageFrames(t *testing.T) {
 	frames := make(chan []byte)
 
 	// Start a goroutine to send video frames to the channel
-	cwd, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("could not get cwd. got: %v", err)
-	}
-	t.Log(cwd)
-
 	renderer := renderer.New(frames, types.Size{Width: 120, Height: 68})
 
 	wg.Go(func() {
 		for i := range 4 {
-			bytes, err := getImageBytes(fmt.Sprintf("%s/test_frames/frame_%d.jpg", cwd, i+1))
+			bytes, err := getImageBytes(t, fmt.Sprintf("testdata/frames/frame_%d.jpg", i+1))
 			if err != nil {
 				t.Errorf("Failed to get image bytes: %v", err)
 				return
@@ -103,7 +97,8 @@ func TestRendererWithCameraFrames(t *testing.T) {
 }
 
 // getImageBytes reads an image file and returns its bytes.
-func getImageBytes(image_path string) ([]byte, error) {
+func getImageBytes(t *testing.T, image_path string) ([]byte, error) {
+	t.Helper()
 	f, err := os.Open(image_path)
 	if err != nil {
 		return nil, err
