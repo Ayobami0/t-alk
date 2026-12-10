@@ -1,10 +1,10 @@
-package tui
+package styles
 
 import "charm.land/lipgloss/v2"
 
 var baseStyle = lipgloss.NewStyle()
 
-func withStyle() lipgloss.Style {
+func WithStyle() lipgloss.Style {
 	cp := baseStyle
 	return cp
 }

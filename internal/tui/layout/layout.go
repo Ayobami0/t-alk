@@ -1,9 +1,11 @@
-package tui
+package layout
 
 import (
 	"fmt"
 	"math"
 
+	"t-alk/internal/tui/feed"
+	"t-alk/internal/tui/helpers"
 	"t-alk/internal/types"
 
 	"charm.land/lipgloss/v2"
@@ -18,7 +20,7 @@ const (
 	cellAspect = 2.0
 )
 
-func renderLayout(layout types.LayoutType, termSize types.Size, feeds ...feed) string {
+func RenderLayout(layout types.LayoutType, termSize types.Size, feeds ...feed.Feed) string {
 	if len(feeds) == 0 || termSize.Width < minTileW || termSize.Height < minTileH {
 		return renderTooSmall(termSize)
 	}
@@ -31,7 +33,7 @@ func renderLayout(layout types.LayoutType, termSize types.Size, feeds ...feed) s
 	}
 }
 
-func split(total, n int) []int {
+func Split(total, n int) []int {
 	if n <= 0 {
 		return nil
 	}
@@ -62,7 +64,7 @@ func gridCols(termSize types.Size, n int) int {
 	return best
 }
 
-func renderGrid(termSize types.Size, feeds ...feed) string {
+func renderGrid(termSize types.Size, feeds ...feed.Feed) string {
 	count := len(feeds)
 	cols := gridCols(termSize, count)
 	if cols == 0 {
@@ -70,13 +72,13 @@ func renderGrid(termSize types.Size, feeds ...feed) string {
 	}
 	rows := int(math.Ceil(float64(count) / float64(cols)))
 
-	heights := split(termSize.Height, rows)
+	heights := Split(termSize.Height, rows)
 	grid := make([]string, 0, rows)
 
 	for row := range rows {
 		start := row * cols
 		end := min(start+cols, count)
-		widths := split(termSize.Width, end-start)
+		widths := Split(termSize.Width, end-start)
 
 		rendered := make([]string, 0, end-start)
 		for i, f := range feeds[start:end] {
@@ -90,7 +92,7 @@ func renderGrid(termSize types.Size, feeds ...feed) string {
 	return lipgloss.JoinVertical(lipgloss.Left, grid...)
 }
 
-func renderSpeaker(termSize types.Size, feeds ...feed) string {
+func renderSpeaker(termSize types.Size, feeds ...feed.Feed) string {
 	// TODO: once possible, the active speaker will be taken from the state
 	speaker := feeds[0]
 	watchers := feeds[1:]
@@ -109,10 +111,10 @@ func renderSpeaker(termSize types.Size, feeds ...feed) string {
 	visible := watchers
 	if slots < len(watchers) {
 		hidden := len(watchers) - (slots - 1)
-		visible = append(watchers[:slots-1:slots-1], newFeed(fmt.Sprintf("+%d more", hidden)))
+		visible = append(watchers[:slots-1:slots-1], feed.New(fmt.Sprintf("+%d more", hidden)))
 	}
 
-	heights := split(termSize.Height, len(visible))
+	heights := Split(termSize.Height, len(visible))
 	column := make([]string, 0, len(visible))
 	for i, f := range visible {
 		f.SetSize(types.Size{Width: watcherWidth, Height: heights[i]})
@@ -130,6 +132,6 @@ func renderTooSmall(termSize types.Size) string {
 	if termSize.Width <= 0 || termSize.Height <= 0 {
 		return ""
 	}
-	msg := truncate("terminal too small", termSize.Width)
+	msg := helpers.Truncate("terminal too small", termSize.Width)
 	return lipgloss.Place(termSize.Width, termSize.Height, lipgloss.Center, lipgloss.Center, msg)
 }
